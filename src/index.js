@@ -1,59 +1,31 @@
-import { eq } from 'drizzle-orm';
-import { db, pool } from './db/db.js';
-import { matches, commentary } from './db/schema.js';
+import express from "express";
+import matchRoutes from "./routes/matches.js";
+import http from "http";
+import attachWebSockets from "./ws/server.js";
+import "dotenv/config";
+import { securityMiddleware } from "./arcjet.js";
 
-async function seedData() {
-  try {
-    console.log('Starting database seed...');
+const app = express();
+const PORT = Number(process.env.PORT || 8000);
+const HOST = process.env.HOST || "0.0.0.0";
+const server = http.createServer(app);
+app.use(express.json());
 
-    // 1. Create a Match
-    const [newMatch] = await db
-      .insert(matches)
-      .values({
-        sport: 'Cricket',
-        homeTeam: 'India',
-        awayTeam: 'Australia',
-        status: 'live',
-        homeScore: 120,
-        awayScore: 115,
-        startTime: new Date(),
-      })
-      .returning();
+app.get("/", (req, res) => {
+  res.send("Welcome to the Cricket Live Score Server");
+});
 
-    if (!newMatch) {
-      throw new Error('Failed to create match');
-    }
-    
-    console.log('✅ Seed Match created:', newMatch.id);
+app.use(securityMiddleware());
+app.use("/matches", matchRoutes);
 
-    // 2. Add Commentary
-    const [newCommentary] = await db
-      .insert(commentary)
-      .values({
-        matchId: newMatch.id,
-        minute: 15,
-        sequence: 1,
-        period: 1,
-        eventType: 'boundary',
-        actor: 'Virat Kohli',
-        team: 'India',
-        message: 'Virat Kohli smashes a glorious cover drive for four!',
-        tags: ['boundary', 'four', 'highlights'],
-      })
-      .returning();
-      
-    console.log('✅ Seed Commentary created:', newCommentary.id);
+const { broadcastMatchCreated } = attachWebSockets(server);
+app.locals.broadcastMatchCreated = broadcastMatchCreated;
 
-    console.log('\nSeed operations completed successfully.');
-  } catch (error) {
-    console.error('❌ Error seeding database:', error);
-  } finally {
-    // If the pool exists, end it to close the connection
-    if (pool) {
-      await pool.end();
-      console.log('Database pool closed.');
-    }
-  }
-}
-
-seedData();
+server.listen(PORT, HOST, () => {
+  const baseUrl =
+    HOST === "0.0.0.0" ? `http://localhost:${PORT}` : `http://${HOST}:${PORT}`;
+  console.log(`Server is running at ${baseUrl}`);
+  console.log(
+    `WebScoket server is running on ${baseUrl.replace("http", "ws")}/ws`,
+  );
+});
