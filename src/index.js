@@ -1,14 +1,59 @@
-import express from 'express';
+import { eq } from 'drizzle-orm';
+import { db, pool } from './db/db.js';
+import { matches, commentary } from './db/schema.js';
 
-const app = express();
-const PORT = 8000;
+async function seedData() {
+  try {
+    console.log('Starting database seed...');
 
-app.use(express.json());
+    // 1. Create a Match
+    const [newMatch] = await db
+      .insert(matches)
+      .values({
+        sport: 'Cricket',
+        homeTeam: 'India',
+        awayTeam: 'Australia',
+        status: 'live',
+        homeScore: 120,
+        awayScore: 115,
+        startTime: new Date(),
+      })
+      .returning();
 
-app.get('/', (req, res) => {
-    res.send('Hello, Express server is running!');
-});
+    if (!newMatch) {
+      throw new Error('Failed to create match');
+    }
+    
+    console.log('✅ Seed Match created:', newMatch.id);
 
-app.listen(PORT, () => {
-    console.log(`Server is running at http://localhost:${PORT}`);
-});
+    // 2. Add Commentary
+    const [newCommentary] = await db
+      .insert(commentary)
+      .values({
+        matchId: newMatch.id,
+        minute: 15,
+        sequence: 1,
+        period: 1,
+        eventType: 'boundary',
+        actor: 'Virat Kohli',
+        team: 'India',
+        message: 'Virat Kohli smashes a glorious cover drive for four!',
+        tags: ['boundary', 'four', 'highlights'],
+      })
+      .returning();
+      
+    console.log('✅ Seed Commentary created:', newCommentary.id);
+
+    console.log('\nSeed operations completed successfully.');
+  } catch (error) {
+    console.error('❌ Error seeding database:', error);
+  } finally {
+    // If the pool exists, end it to close the connection
+    if (pool) {
+      await pool.end();
+      console.log('Database pool closed.');
+    }
+  }
+}
+
+seedData();
