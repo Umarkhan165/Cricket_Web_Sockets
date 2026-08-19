@@ -13,6 +13,7 @@ const HOST = process.env.HOST || "0.0.0.0";
 const server = http.createServer(app);
 
 // CORS configuration supporting dynamic local dev ports and production client URLs
+// CORS configuration supporting dynamic local dev ports and production client URLs
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -23,14 +24,20 @@ app.use(
       const isLocalhost = /^http:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?$/.test(
         origin,
       );
-      const isAllowedClient =
-        process.env.CLIENT_URL && origin === process.env.CLIENT_URL;
+
+      // Strip trailing slashes to ensure reliable string comparison
+      const cleanOrigin = origin.replace(/\/$/, "");
+      const cleanClientUrl = process.env.CLIENT_URL
+        ? process.env.CLIENT_URL.trim().replace(/\/$/, "")
+        : null;
+
+      const isAllowedClient = cleanClientUrl && cleanOrigin === cleanClientUrl;
 
       if (isLocalhost || isAllowedClient) {
         return callback(null, true);
       }
 
-      // Pass `null, false` to safely reject without throwing an Express error stack trace
+      // Rejects origin safely without crashing the server
       return callback(null, false);
     },
     credentials: true,
