@@ -11,44 +11,17 @@ if (!arcjetKey) {
 // HTTP protection
 export const httpArcjet = arcjet({
   key: arcjetKey,
-
   rules: [
-    shield({
-      mode: arcjetMode,
-    }),
-
-    slidingWindow({
-      mode: arcjetMode,
-      interval: "60s",
-      max: 100,
-    }),
-
-    detectBot({
-      mode: arcjetMode,
-      allow: ["CATEGORY:SEARCH_ENGINE", "CATEGORY:PREVIEW"],
-    }),
+    shield({ mode: arcjetMode }),
+    slidingWindow({ mode: arcjetMode, interval: "60s", max: 100 }),
   ],
 });
 
-// WebSocket protection
 export const wsArcjet = arcjet({
   key: arcjetKey,
-
   rules: [
-    shield({
-      mode: arcjetMode,
-    }),
-
-    slidingWindow({
-      mode: arcjetMode,
-      interval: "60s",
-      max: 100,
-    }),
-
-    detectBot({
-      mode: arcjetMode,
-      allow: ["CATEGORY:SEARCH_ENGINE", "CATEGORY:PREVIEW"],
-    }),
+    shield({ mode: arcjetMode }),
+    slidingWindow({ mode: arcjetMode, interval: "60s", max: 100 }),
   ],
 });
 
